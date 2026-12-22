@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow Causeway</title>
+<meta name="description" content="Shadow Causeway: a puzzle game where shadows are solid ground and point the way you walk. 100 levels. A Seagulls Can't Fly game by Seb Harmsworth.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--navy:#143951;--shell:#f7f7f7;--ink:#143951;--mute:#45616f;--field:#ffd98a;--accent:#d2431f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+nav,.top,main,footer>div{max-width:1120px;margin:0 auto;padding-inline:16px}
+.brand{background:var(--shell)}
+nav{display:flex;align-items:center;gap:14px;padding-block:8px}
+nav img{height:44px;display:block}
+nav .cta{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--navy);color:#fff;font-weight:700;text-decoration:none}
+.play{background:var(--field);transition:background .3s;padding-bottom:32px}
+h1{padding-top:14px;font:600 clamp(32px,5.5vw,48px)/1.05 Fredoka,sans-serif;margin:4px 0 4px}
+.rule{margin:0 0 14px;font-size:18px;max-width:62ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap;font-weight:700;margin-bottom:8px}
+.head b{font:600 21px Fredoka,sans-serif}
+.board{position:relative;perspective:900px}
+canvas{display:block;margin:0 auto;border-radius:16px;touch-action:none;max-width:100%;transition:transform .28s ease-out}
+.toast{min-height:28px;font-weight:700;padding-top:10px;text-align:center}
+.over{position:absolute;inset:0;display:none;place-items:center;text-align:center;border-radius:16px;background:#143951e6;color:#fff;padding:16px}
+.over.on{display:grid}
+.over h2{font:600 32px/1.1 Fredoka,sans-serif;margin:0 0 6px}
+.over p{margin:0 0 14px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+button{font:700 16px Nunito,sans-serif;color:var(--ink);background:#fff;border:2px solid #14395126;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--navy)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.over button:focus-visible{outline-color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--accent);color:#fff;border-color:transparent}
+.tip{background:#fff;border-radius:16px;padding:14px 16px;margin:0 0 14px}
+.pad{display:grid;grid-template-columns:repeat(3,60px);grid-auto-rows:60px;gap:6px;justify-content:center;margin-bottom:14px}
+.pad button{font-size:22px;padding:0;position:relative}
+.pad button.hint{background:var(--accent);color:#fff}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.acts button{padding:0 4px}
+.levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:4px 0 10px}
+.levels button{padding:2px 0;font-family:Fredoka,sans-serif;line-height:1.15;min-height:50px}
+.levels small{display:block;font-size:13px;letter-spacing:1px}
+.levels .done small{color:#ffd98a}
+summary{display:flex;justify-content:space-between;gap:8px;min-height:44px;align-items:center;cursor:pointer;font-weight:700}
+summary:focus-visible{outline:3px solid var(--navy)}
+#total{margin:0 0 6px;font-size:15px}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;font-size:15px;margin-top:12px}
+.key span{display:flex;align-items:center;gap:10px}
+.key canvas{margin:0;border-radius:8px;flex:none}
+.levels .done{background:var(--navy);color:#fff}
+.levels .cur{box-shadow:0 0 0 3px var(--accent)}
+h3{font:600 17px Fredoka,sans-serif;margin:0 0 8px}
+.keys{font-size:14px;margin:12px 0 0}
+footer{background:var(--navy);color:#fff}
+footer>div{padding-block:20px;font-size:15px}
+footer a{color:#fff}
+footer p{margin:0;max-width:75ch}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:8px}.tip{order:-1}aside{display:flex;flex-direction:column}nav span{display:none}.rule{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="brand"><nav aria-label="Seagulls Can't Fly"><a href="https://seagullscantfly.com/"><img src="data:image/webp;base64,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" alt="Seagulls Can't Fly shop"></a><span>A Seagulls Can't Fly game</span><a class="cta" href="https://sebharmsworth.github.io/seagullscantfly/">Visit our studio</a></nav></div>
+<div class="play">
+  <div class="top"><h1>Shadow Causeway</h1><p class="rule">Shadows are solid, and they all point the way you walk. Turn a corner and your bridge turns too.</p></div>
+  <main data-worlds="10">
+    <section>
+      <div class="head"><b id="lvl"></b><span id="moves"></span></div>
+      <div class="board"><canvas id="cv" role="img" aria-label="Puzzle board"></canvas><div class="over" id="over" role="dialog" aria-live="polite"><div><h2 id="oT"></h2><p id="oP"></p><div class="row" id="oB"></div></div></div></div>
+      <div class="toast" id="toast" role="status"></div>
+      <div class="key" id="key"></div>
+    </section>
+    <aside>
+      <p class="tip" id="tip"></p>
+      <div class="pad"><span></span><button id="bU" aria-label="Up">↑</button><span></span><button id="bL" aria-label="Left">←</button><button id="bD" aria-label="Down">↓</button><button id="bR" aria-label="Right">→</button></div>
+      <div class="acts"><button id="undo">Undo</button><button id="again">Restart</button><button id="hint">Hint</button><button id="snd">Sound on</button></div>
+      <h3>Worlds</h3><p id="total"></p><div id="worlds"></div>
+      <p class="keys">Arrow keys or WASD to walk, Z to undo, X to restart, H for a hint. On a phone, swipe the board.</p>
+    </aside>
+  </main>
+</div>
+<footer><div><p>Shadow Causeway is created by <b>Seb Harmsworth</b> at <b>Seagulls Can't Fly</b>. Our gull can't fly, so it walks on shadows instead. G037, v1.0.1. 10 worlds and 100 levels, every one checked by a solver. © Seb Harmsworth. <a href="https://sebharmsworth.github.io/seagullscantfly/">More games</a>, <a href="https://seagullscantfly.com/">shop the T-shirts</a></p></div></footer>
+<script>
+// Shadow Causeway rules engine. Pure functions, shared by the page, solver, generator and tests.
+//
+// Ground:   .  sand   ~  sea   #  rock (blocks the gull, stops shadows)   E  exit   @  start
+//           %  crumbling sand (falls into the sea once you step off it)
+//           h  hot sand (only cool enough to walk on in shade; posts can stand on it)
+//           *  shell on sand (collect them all to open the exit)
+// Casters:  P  lighthouse: fixed, shadow 3 long     p  post: can be pushed, shadow 2 long
+//           m  contrary lighthouse: fixed, shadow 3 long, points the opposite way
+//           q  crooked lighthouse: fixed, shadow 3 long, points a quarter turn to the right
+//
+// The twist: every shadow is solid ground, and shadows point the way the gull walks.
+// A step is legal when the square ahead is dry land, or is shaded once the shadows have turned.
+// A post pushed into the sea sinks and leaves sand. Nothing here can kill the gull.
+const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
+const REACH = { P: 3, p: 2, m: 3, q: 3 };
+const TURN = { P: 0, p: 0, m: 2, q: 1 };
+const ORDER = 'URDL';
+
+function parse(level) {
+  const h = level.map.length, w = level.map[0].length, g = level.map.join(''), i = g.indexOf('@');
+  // hot: hot sand under a post is remembered so that it comes back when the post moves on
+  return { w, h, g: g.replace('@', '.'), hot: '', x: i % w, y: (i / w) | 0, d: level.dir || 'R', won: false };
+}
+
+const castDir = (c, d) => ORDER[(ORDER.indexOf(d) + TURN[c]) % 4];
+
+// The squares one caster shades when the gull walks in direction d.
+function ray(s, g, i, d) {
+  const [dx, dy] = DIRS[castDir(g[i], d)], out = [];
+  let x = i % s.w, y = (i / s.w) | 0;
+  for (let k = REACH[g[i]]; k > 0; k--) {
+    x += dx; y += dy;
+    if (x < 0 || y < 0 || x >= s.w || y >= s.h) break;
+    const j = y * s.w + x;
+    if (g[j] === '#' || REACH[g[j]]) break;
+    out.push(j);
+  }
+  return out;
+}
+function shade(s, g = s.g, d = s.d) {
+  const out = new Set();
+  for (let i = 0; i < g.length; i++) if (REACH[g[i]]) for (const j of ray(s, g, i, d)) out.add(j);
+  return out;
+}
+
+// Is square i in shade when the gull walks in direction d? Looks back from the square, so it is fast.
+function shadedAt(s, g, i, d) {
+  const x0 = i % s.w, y0 = (i / s.w) | 0;
+  for (let q = 0; q < 4; q++) {
+    const dir = ORDER[(ORDER.indexOf(d) + q) % 4], [dx, dy] = DIRS[dir];
+    for (let k = 1; k <= 3; k++) {
+      const x = x0 - dx * k, y = y0 - dy * k;
+      if (x < 0 || y < 0 || x >= s.w || y >= s.h) break;
+      const c = g[y * s.w + x];
+      if (c === '#') break;
+      if (REACH[c]) { if (TURN[c] === q && REACH[c] >= k) return true; break; }
+    }
+  }
+  return false;
+}
+
+function step(s, d) {
+  if (s.won || !DIRS[d]) return null;
+  const [dx, dy] = DIRS[d], x = s.x + dx, y = s.y + dy;
+  if (x < 0 || y < 0 || x >= s.w || y >= s.h) return null;
+  const i = y * s.w + x, from = s.y * s.w + s.x;
+  let g = s.g, hot = s.hot;
+  const put = (k, c) => { g = g.slice(0, k) + c + g.slice(k + 1); };
+  const c = g[i];
+  if (c === '#' || (REACH[c] && c !== 'p')) return null;
+  if (c === 'E' && g.includes('*')) return null;
+  if (c === 'p') {
+    const a = x + dx, b = y + dy;
+    if (a < 0 || b < 0 || a >= s.w || b >= s.h) return null;
+    const j = b * s.w + a, t = g[j];
+    if (t !== '.' && t !== '~' && t !== 'h') return null;
+    const was = hot.split(',').includes(String(i));
+    put(i, was ? 'h' : '.');
+    if (was) hot = hot.split(',').filter(v => v !== String(i)).join(',');
+    put(j, t === '~' ? '.' : 'p');
+    if (t === 'h') hot = hot.split(',').filter(Boolean).concat(String(j)).sort((m, n) => m - n).join(',');
+  }
+  if ((g[i] === '~' || g[i] === 'h') && !shadedAt(s, g, i, d)) return null;
+  if (g[i] === '*') put(i, '.');
+  if (g[from] === '%') put(from, '~');
+  return { ...s, g, hot, x, y, d, won: c === 'E' };
+}
+
+const key = s => s.g + s.hot + '|' + (s.y * s.w + s.x);
+const actions = () => ['U', 'R', 'D', 'L'];
+
+
+// World names, level names, tips and the hand-made tutorials.
+const WORLDS = [
+  { name: 'First Light', blurb: 'Lighthouse shadows are solid ground, and they point the way you walk.' },
+  { name: 'Keep Me Posted', blurb: 'Short posts can be pushed. Their shadows are 2 long.' },
+  { name: 'Rock the Boat', blurb: 'Rocks block your way, and they stop shadows too.' },
+  { name: 'She Sees Shells', blurb: 'Collect every shell to raise the flag.' },
+  { name: 'On the Contrary', blurb: 'Contrary lighthouses, with the blue stripes, cast their shadow behind you.' },
+  { name: 'Castles in the Sand', blurb: 'Crumbling sand falls into the sea as soon as you step off it.' },
+  { name: 'Hot Foot', blurb: 'Hot sand is too hot to walk on, unless it is in shade.' },
+  { name: 'Crooked Lights', blurb: 'Crooked lighthouses, with the green stripes, cast their shadow to your right.' },
+  { name: 'Mixed Weather', blurb: 'Two kinds of trouble at once.' },
+  { name: 'Last Light', blurb: 'Everything you have learned, all in one bay.' },
+];
+const TIPS = {
+  '1-1': 'Shadows are solid ground, and they point the way you walk. Walk right to lay the lighthouse’s shadow across the sea.',
+  '1-2': 'Turn, and every shadow turns with you. Only turn when you will still have something to stand on.',
+  '1-3': 'A lighthouse’s shadow is 3 squares long. Stand level with a lighthouse, or in line with it, to use its shadow.',
+  '2-1': 'Short posts can be pushed. Push one into the sea and it sinks, leaving sand you can always stand on. A post’s shadow is 2 squares long.',
+  '3-1': 'Rocks block you, block posts and cut shadows short.',
+  '4-1': 'The flag stays down until you have collected every shell.',
+  '5-1': 'Blue-striped lighthouses are contrary. Their shadow points the opposite way to your walk.',
+  '6-1': 'Crumbling sand holds you once. Step off and it falls into the sea.',
+  '7-1': 'Hot sand is only cool enough to walk on in shade. Posts can stand on it without sinking.',
+  '8-1': 'Green-striped lighthouses are crooked. Walk up and their shadow points right. Walk right and it points down.',
+  '9-1': 'From here on, worlds mix what you have learned.',
+};
+const TUTORIALS = [
+  ['~~~~~~~', '~~~~~~~', '~P@~~E~', '~~~~~~~', '~~~~~~~'],
+  ['~~~~E~~', '~~~~~~~', '~~~~~~~', '~P@~.~~', '~~~~P~~'],
+  ['~~~~~~~', 'E~~.P~~', '~~~~~~~', '~~~~~~~', 'P@~.~~~', '~~~P~~~'],
+];
+const NAMES = [
+  'First steps|Turn the corner|Two lights|Sandbar|Short hop|Headland|Morning swim|Low sun|Long shadow|Harbour wall',
+  'Post haste|Parcel post|Pillar to post|Post and run|Goalpost|Signpost|Bedpost|Lamp post|Last post|Keep me posted',
+  'Between a rock|Hard place|Rock bottom|Rocky start|Stone’s throw|Boulder dash of salt|Rock pool|On the rocks|Solid ground|Bedrock',
+  'Shell we dance|Shell out|In a nutshell|Shell shock|Shell game|Bombshell|Eggshell|Seashell shore|Shell company|What the shell',
+  'Quite the contrary|Backwards glance|Reverse gear|Look behind you|Opposite shore|Back to front|About turn|Moonwalk|Second thoughts|Contrary Mary',
+  'Sinking feeling|Crumbs|Shifting sands|No going back|Quicksand|Bucket and spade|Sandcastle|High tide|Falling behind|Dust to dust',
+  'Hot foot|Made in the shade|Sun trap|Heatwave|Flip-flops|Cool customer|Out of the frying pan|Factor fifty|Hot tin roof|Siesta',
+  'Slightly off|Right of way|Sidestep|Bent beam|Crooked mile|Off the straight|Right angle|Around the bend|All right then|Crooked sixpence',
+  'Sunny spells|Patchy cloud|Scattered showers|Sea fret|Mild and breezy|Unsettled|Changeable|Four seasons|Gale warning|Storm front',
+  'Dusk|Long evening|Fading light|Red sky|Nightwatch|Dark water|Last bell|Lamp lit|Farewell shore|Shadow causeway',
+].map(s => s.split('|'));
+
+const LEVELS = [
+  {"world":1,"n":1,"name":"First steps","map":["~~~~~~~","~~~~~~~","~P@~~E~","~~~~~~~","~~~~~~~"],"par":3,"sol":"RRR"},
+  {"world":1,"n":2,"name":"Turn the corner","map":["~~~~E~~","~~~~~~~","~~~~~~~","~P@~.~~","~~~~P~~"],"par":5,"sol":"RRUUU"},
+  {"world":1,"n":3,"name":"Two lights","map":["~~~~~~~","E~~.P~~","~~~~~~~","~~~~~~~","P@~.~~~","~~~P~~~"],"par":8,"sol":"RRUUULLL"},
+  {"world":1,"n":4,"name":"Sandbar","map":[".~P.~~~","..@....","..~~~..",".~~.~..","~E~....","~~~.P.~"],"par":8,"sol":"DDRDDLLU"},
+  {"world":1,"n":5,"name":"Short hop","map":["~~~.P~~",".....~@","~...~..","~E~~~P.","~~....."],"par":9,"sol":"DLULDDLLL"},
+  {"world":1,"n":6,"name":"Headland","map":["~~.P~~~","P~@~P~~","...~~~E","~P.~~~.","~...~.."],"par":9,"sol":"RDDRDRRUU"},
+  {"world":1,"n":7,"name":"Morning swim","map":["~~....~","~.....~",".....~.","...~~~P","~...~..","~E~..P@"],"par":9,"sol":"ULULLDDLL"},
+  {"world":1,"n":8,"name":"Low sun","map":["P~~@P.~","~.P.~~.","~~E~~..","~.~.~..",".P..~.."],"par":9,"sol":"LLDLDDRUR"},
+  {"world":1,"n":9,"name":"Long shadow","map":[".~~@P.~","P.~P~~~","~......","~~.~~..","~E~~P.~"],"par":10,"sol":"LLDRDRDDLL"},
+  {"world":1,"n":10,"name":"Harbour wall","map":[".......",".~~~P.~","...~..~","..~.@.~","~~.P~~~","E~.~~.P"],"par":10,"sol":"DRDLLLULLD"},
+  {"world":2,"n":1,"name":"Post haste","map":["....P~~","..~p..E",".@pP~~~","pp~p...","~......"],"par":10,"sol":"DRUURRDRUR"},
+  {"world":2,"n":2,"name":"Parcel post","map":["~@P..~.",".p~~.p.",".~~p.pE",".~.p..~","......."],"par":11,"sol":"LDRRDRURRDR"},
+  {"world":2,"n":3,"name":"Pillar to post","map":[".....p@","....ppp","..~.~..","..~.~.~","~.E~.p~"],"par":10,"sol":"DULDDLDDLL"},
+  {"world":2,"n":4,"name":"Post and run","map":[".~~.P~~","~.p~~pP",".~P.@p~",".E~~.p.","~~....."],"par":10,"sol":"RULLLULDDD"},
+  {"world":2,"n":5,"name":"Goalpost","map":[".....~~","...~~E~","@p.~.~~","p.pp...","~~p...."],"par":10,"sol":"DRDRUURURR"},
+  {"world":2,"n":6,"name":"Signpost","map":[".@.....","..p....",".pp...~","..~~...","~.P~~p~","......E"],"par":10,"sol":"DDRDRDRRRD"},
+  {"world":2,"n":7,"name":"Bedpost","map":["...p~.P","..p.@p~","..~.~..","P~p~E~~","...~~~~"],"par":10,"sol":"RULLDLDDRR"},
+  {"world":2,"n":8,"name":"Lamp post","map":[".....@.","...p.p~","...~~.P","..p~~p~","~.~~.E~"],"par":10,"sol":"LDRDLLDRRD"},
+  {"world":2,"n":9,"name":"Last post","map":["~..P.@~","~...p~p","~...p..","~.p~~p.","E.~..~."],"par":11,"sol":"RDDLLDLLLDL"},
+  {"world":2,"n":10,"name":"Keep me posted","map":[".......","..p.~.~","..p~@p~","pp~.~~.","~.~~E~."],"par":10,"sol":"LULLDDRDRR"},
+  {"world":3,"n":1,"name":"Between a rock","map":["~E~~p~~","~.~p~..","..~.~Pp","~.P.p@~","~..~~~."],"par":13,"sol":"RUULULLDDLUUL"},
+  {"world":3,"n":2,"name":"Hard place","map":["~E~....","~..p~..",".~~P~~p","..~.p@~",".~.~p~."],"par":13,"sol":"RUDLLURULLLLU"},
+  {"world":3,"n":3,"name":"Rock bottom","map":["E~.~...",".~p~Pp~","..~~.p@","~P..~pp","......~"],"par":12,"sol":"LURULLLLDLUL"},
+  {"world":3,"n":4,"name":"Rocky start","map":[".~.p...","@.~.P.~","p..~E~~",".P~~~pp","~~~~~p~"],"par":13,"sol":"RURRRRDRDDLUL"},
+  {"world":3,"n":5,"name":"Stone’s throw","map":[".p.@p.~","...~~..","~p~pE~.","~p~.~..","P~~~..."],"par":13,"sol":"LLDLDRDDRRUUR"},
+  {"world":3,"n":6,"name":"Boulder dash of salt","map":["P.~~p..",".p..p..","@.P~.p.","~.~~...",".~E~...",".~....."],"par":12,"sol":"URRURRDDLDLD"},
+  {"world":3,"n":7,"name":"Rock pool","map":["E~.@.P~",".~~~.p.","~.pp~~.",".P.p.~.","~....p."],"par":13,"sol":"RDRDDLLULLUUL"},
+  {"world":3,"n":8,"name":"On the rocks","map":["..~~..E",".~.~...",".ppP#~~",".~.p..~",".p~@p~."],"par":13,"sol":"LUUDLUURRURRR"},
+  {"world":3,"n":9,"name":"Solid ground","map":[".~....~","pp...#E",".@...~~","~...p.~",".p~p...",".~....."],"par":12,"sol":"LDDRRRRURURU"},
+  {"world":3,"n":10,"name":"Bedrock","map":["~p...~.","....~..","p~~~E~~",".p~.P.~","~p.@p.."],"par":13,"sol":"ULLUULURRDRDR"},
+  {"world":4,"n":1,"name":"Shell we dance","map":["...P..~.","....~...","@p....E.",".p.~*~..","....~p.*","~P.P..~."],"par":14,"sol":"RRRDRDRDRURUUL"},
+  {"world":4,"n":2,"name":"Shell out","map":["........","....~.*.","......P.","..~~p*~.",".pp...~.","..@...E."],"par":14,"sol":"UUURRURRLDDRDD"},
+  {"world":4,"n":3,"name":"In a nutshell","map":["E.......",".**p....","P*~~....",".p.~....","@.p*....","~......."],"par":14,"sol":"URURRDDLUUULUL"},
+  {"world":4,"n":4,"name":"Shell shock","map":["......p~","~~E*~.@.","..~..~~P","....pp..","~*P.....","..~....."],"par":14,"sol":"DLDLLLLDURURUL"},
+  {"world":4,"n":5,"name":"Shell game","map":["~~~.P.E.",".~...p.~","~..*~~@~","..~~~*p.","~.......","~...p.~.","..~~~..."],"par":14,"sol":"ULLDLURDDRRUUU"},
+  {"world":4,"n":6,"name":"Bombshell","map":[".....~E~",".P.~~*p~","...*~~@.","...#p.~.","....pp..","......p.","......~."],"par":14,"sol":"DLDLUULLURRRRU"},
+  {"world":4,"n":7,"name":"Eggshell","map":["........","E~@..~p.","~*P*.~..","~~...p~.","....p..~","........"],"par":14,"sol":"RDRRRDLLLLLULU"},
+  {"world":4,"n":8,"name":"Seashell shore","map":["...~~.E.","..Pp~~~.","..~*~.@.","..*.~...","..p...p.","..~~p...",".......~"],"par":14,"sol":"DDLLULLURURRUR"},
+  {"world":4,"n":9,"name":"Shell company","map":[".~......","p.p*.~..","@...~E..","~.~p....",".p~.P...","..*P...."],"par":15,"sol":"DDRRDURURULUDRR"},
+  {"world":4,"n":10,"name":"What the shell","map":["..~..~E.",".~.~~*..","....Pp..","~..P..p.","~*p~~@p.","~..p~..."],"par":15,"sol":"LDLLULRUURURRUR"},
+  {"world":5,"n":1,"name":"Quite the contrary","map":["........","....P~.~","...p.~..",".p..~mp~","..~~p~@.","E~...~.."],"par":17,"sol":"UUURULLDDLDLDLLDL"},
+  {"world":5,"n":2,"name":"Backwards glance","map":["....@~~.",".p~~P~~~","m~.m~m~.","...~~E~.",".~~~~~m~","...~~~~~","...~~~~~"],"par":18,"sol":"LDLDLULURRRRRDRDDL"},
+  {"world":5,"n":3,"name":"Reverse gear","map":["~~~m~~~.","~~E~~.m~","~~.~~.~p","~~.p~@~.","~~..m.~.","~~~.~..."],"par":19,"sol":"DDRUURUUULLLDDDLUUL"},
+  {"world":5,"n":4,"name":"Look behind you","map":[".....p.~",".~m.~~.~","~~.P~..p","~m.~.~.@","E~.~~..p","~.p~.~~~"],"par":18,"sol":"UULULRDLLDDLDDLLUL"},
+  {"world":5,"n":5,"name":"Opposite shore","map":[".~......","~.p~p.~~","..~m..p.","~~.~.~~~","E.~~....","~.~~.p..","~~~@.~.~"],"par":17,"sol":"UUURUURULLDLDLDDL"},
+  {"world":5,"n":6,"name":"Back to front","map":["......p.",".m~.p.~@","~Em.~~m~","~p~~.p~.","..~.....","~m~~~p..","~~......"],"par":17,"sol":"ULDLDDLDRDLLLUULU"},
+  {"world":5,"n":7,"name":"About turn","map":["...~mEm.","...m~~~.","..p~.~p~","p.~.~.~.","~pp...@.","m~~~.~.."],"par":17,"sol":"LLDLLLURRRURURULU"},
+  {"world":5,"n":8,"name":"Moonwalk","map":["........","....~..~","...~p~m.","m~..p.~.","Em~pp~~.","~.~p@~~m"],"par":17,"sol":"LRRRUULLLDRDLLLLU"},
+  {"world":5,"n":9,"name":"Second thoughts","map":["..~...~.","~#E~.~..","..m~~p..","..~...~~",".p@~.p~.","~..p.~.."],"par":17,"sol":"URRRUDLDDRUUULULL"},
+  {"world":5,"n":10,"name":"Contrary Mary","map":["...p.p.~",".~...~~m",".@p~.pp.",".~~~.m..",".P~~~~..","..~~E~~."],"par":18,"sol":"URRRRRDLRUULDLDDDD"},
+  {"world":6,"n":1,"name":"Sinking feeling","map":["@%.....%",".p%%~%.%","~P~~E~.%","p...~%..",".%.....p",".~p....."],"par":18,"sol":"RRDLULDDDRDDRRURUU"},
+  {"world":6,"n":2,"name":"Crumbs","map":["P.~~....","..#%P.~~","%~pp~.~.",".@.%~pE~","p.%%~p.~","..%...~~"],"par":19,"sol":"RRLLLUURURRDDRDDRUR"},
+  {"world":6,"n":3,"name":"Shifting sands","map":[".......~",".~pp~...","~%~Pp~~.","..%.~~p~","p.%%.~..","..@%.~~E"],"par":19,"sol":"UULULUURRDRRDRRDDRD"},
+  {"world":6,"n":4,"name":"No going back","map":["..%...%.","..p~~..~","~%%~E~..","@%~.~%.%","P~.~%...","~.....p."],"par":19,"sol":"URRDDRDRRURRDLLULUU"},
+  {"world":6,"n":5,"name":"Quicksand","map":["~~P.....","~~.p~~.P","~E~P~~~.","~~.%...%","~.%p.~.@","..%~.p.~"],"par":20,"sol":"LDLLLLURURURRULLLLDL"},
+  {"world":6,"n":6,"name":"Bucket and spade","map":["~.P.~~..","........","p~~...~.",".%~p~~E~",".%~.~~p.",".~@p...%","...~~..~"],"par":20,"sol":"LUULUURRDDRDDRRRRULU"},
+  {"world":6,"n":7,"name":"Sandcastle","map":["..~%.p.~",".~~.~%.~",".~P~E.~~",".p%@~~~.","pP~..%p.","..~%...."],"par":20,"sol":"LDDLLUUUDRUURURRRDDL"},
+  {"world":6,"n":8,"name":"High tide","map":["E~~.%.~~","~.p.~~..","~.~~.~..","~P~~~.~p","%.p%~%..","%@.p...."],"par":20,"sol":"RRURRRRUULULULLDLLUL"},
+  {"world":6,"n":9,"name":"Falling behind","map":["........","~....~.~","~.%~.%..","~~Ppp~..",".~~@%~~.","E~%...~."],"par":20,"sol":"UDRURULDLURULLDLDLDD"},
+  {"world":6,"n":10,"name":"Dust to dust","map":["~......~","~~Pp~~..","~~.p.%p%",".p.~P~E~",".....%~.","..%~..@%"],"par":20,"sol":"LULLLUURURRDLURRRDLD"},
+  {"world":7,"n":1,"name":"Hot foot","map":["...~.P..",".~~.p~p.","....~h.~",".~~.ph.h","~~.~..p@","~E~..~~P"],"par":21,"sol":"LLRRUUULLDDLULDRDLDLL"},
+  {"world":7,"n":2,"name":"Made in the shade","map":["P~..~...","..~.~...",".~.~~...","h..h~pp.",".p~.h@..",".E~hp~.."],"par":21,"sol":"DLRUUURDLDLLULLULDDRD"},
+  {"world":7,"n":3,"name":"Sun trap","map":[".......~",".h.~P~pp","Ph~P~.~.","~...~.@.","..~h~~.~","~.~~.E~."],"par":23,"sol":"LURUDRUULLLLLDLDRDRDDRR"},
+  {"world":7,"n":4,"name":"Heatwave","map":["...~~~~~",".~..P~~~","~p.~~~~E","@.ph~P~~",".~..~.p.",".p~..h~.","...~.h.."],"par":22,"sol":"RRUULDRDRRDRRLDDRRUUUU"},
+  {"world":7,"n":5,"name":"Flip-flops","map":["..~P~p.~","~.p@..~.","p~.~p.~~","..#~.~h.",".h~.P~.~","~.~.~..~","...~Eh.P"],"par":22,"sol":"DDDLLULUURRRRDRDRDDDLL"},
+  {"world":7,"n":6,"name":"Cool customer","map":["....p...","..p.~...","~p.p~.~.","..Phh~..",".~..@~p.","..h.~~.P","...~E~~."],"par":22,"sol":"LLDLLUURUURDRDRRRDDLLD"},
+  {"world":7,"n":7,"name":"Out of the frying pan","map":["~.~.~~.~","..~...p@","~..p...~",".p~~~h..","~~..P~hh",".....~.E","....~.~~"],"par":22,"sol":"LLDLLULLDRRURLDRRDRDRD"},
+  {"world":7,"n":8,"name":"Factor fifty","map":["..p.~p..","~P.~p...","~P@hh.P~","~E~.~p.~","~..~.~~~","~~.~~..~","~~~....."],"par":22,"sol":"URURRLDRDLLRURULLLDDDL"},
+  {"world":7,"n":9,"name":"Hot tin roof","map":["~E~h~~P.","~~~p~..~","~P.~hpP.","..~.~p~.","@..p....","P~~~.p.."],"par":23,"sol":"RDRRRRURULULLUDRRUULLLL"},
+  {"world":7,"n":10,"name":"Siesta","map":["~~hE~.~~",".~.~~...",".p@hp...",".P...~p.","..~..~.~",".p.~h.P.","~~p....."],"par":23,"sol":"RRRRDRDLLDLLLULLUURURUR"},
+  {"world":8,"n":1,"name":"Slightly off","map":[".....~~~",".~p~p.#~","~q~.#~E~","~....~~.",".~@p~~..",".~p~p..~"],"par":24,"sol":"LLDRRRUUUDLUULURDRRURDDR"},
+  {"world":8,"n":2,"name":"Right of way","map":[".~.~q...","..~E~.~p","@p~q..p~","~~q~~p..","~q~~~..P","~~~q..~~"],"par":24,"sol":"DDDRRURURURDRRULLDDLUUUL"},
+  {"world":8,"n":3,"name":"Sidestep","map":["~.~~~~~~","@.~~E~~.","~~.~q~~~","~~.P....",".p.p.~~.","~.p~~p.~"],"par":24,"sol":"RDRDLLDRDRUDRRULLULURRUR"},
+  {"world":8,"n":4,"name":"Bent beam","map":[".....~~p","....p.p~","~q~q~..~","..~p@..~","...p~.~E","~..~..~~"],"par":24,"sol":"LLUURRLLDDRRURRUULDDRDRD"},
+  {"world":8,"n":5,"name":"Crooked mile","map":["..~~....",".q.~~.~~",".p.~.~E~","@..q~.q~",".p...~..","p~~~~...",".....~.."],"par":25,"sol":"URDLDRRRRUUULLDDLDRRRURUR"},
+  {"world":8,"n":6,"name":"Off the straight","map":["~P~~~...",".@..~..q","~.PP.~~.","...~~p..","~~..p.~p","E~~.~p.~","~...~.~q"],"par":25,"sol":"RURRDDRRDLDRDDLUULULDLDLL"},
+  {"world":8,"n":7,"name":"Right angle","map":[".@q~E~..","p~.~~~~P",".p.~q~..",".~..~...","~p....~.","..~.~p.."],"par":25,"sol":"LDDDDRRRRLDRRULLURRURULUL"},
+  {"world":8,"n":8,"name":"Around the bend","map":[".~~~..~~.",".~~q~.E~~","..q~.qP.~",".~.~~~~.p",".~~...~..","..~.~p.p@","......~q~"],"par":26,"sol":"ULULDDDLURRUULDLLLLURURURR"},
+  {"world":8,"n":9,"name":"All right then","map":["~~~..~.~","~E~~~.q~","~~~.~p~~","..~p.p.~","~q~~@...",".~~~~.p~"],"par":26,"sol":"RRULDLUULUURDRDRDLDLULULLU"},
+  {"world":8,"n":10,"name":"Crooked sixpence","map":["...~~~..~","~~~q~p~..","~E~~.p~.~","~~..qP..~","q~~~p....",".p..~q...",".@.~.~..."],"par":26,"sol":"URURRRRURRDLULULLURULLLLDD"},
+  {"world":9,"n":1,"name":"Sunny spells","map":["~p..q~~~P","p~m~~~q~~",".~~~~m.~@",".m..~.~..","..p~.~...","..~q~E~..",".~p~p~~.."],"par":28,"sol":"LUULLDLLULLDDRRDRDLLDLDRRRUR"},
+  {"world":9,"n":2,"name":"Patchy cloud","map":["...~E~~..",".%.~.%~~.","%.~.~~~~.","P.~~~~P.p","~@~pp.p~~","~.P~~~hP.","~..p~.~.~"],"par":27,"sol":"URRDDRRURDLLLURRRRRULULULLU"},
+  {"world":9,"n":3,"name":"Scattered showers","map":["%...~~~~","~..~@~..","..p*P.p*",".~~m~~.E","...~~~m.",".m...p*.","..%..~.~"],"par":27,"sol":"ULDDLLDRDRRRURURLDLLDRDRRUU"},
+  {"world":9,"n":4,"name":"Sea fret","map":["~.~.~.~..","@~...~~..","p~~p~.p~.",".~.~~~q.~","..p*~.p..",".E.q.~*..","~P*.~*q.~"],"par":27,"sol":"DDDRURURDDRDDRURRULLLDDLLUL"},
+  {"world":9,"n":5,"name":"Mild and breezy","map":[".m~.p.~.","~~.P.~p~","p~q~@~..","..p~p~..","~~~qq~..","~...~.~.","E~~....~"],"par":28,"sol":"URULLLDLLDDRUURURRDDLDLLDLDD"},
+  {"world":9,"n":6,"name":"Unsettled","map":[".*~..~..","~.~.p~p.","~qp*q..p","~~*q~.@.","q.~~~~E*","...~~~..","...~..~."],"par":27,"sol":"RUULLLLDULULDLDDRRDRRURRRDL"},
+  {"world":9,"n":7,"name":"Changeable","map":["....~....","~..~.@pp~","~~~...~.*","...~~..E~","...~.~~..","P*~q.~.p.","...~.p..~"],"par":28,"sol":"URRDRDLULLDLDDLLDLRDRRRURUUR"},
+  {"world":9,"n":8,"name":"Four seasons","map":["*.~q~p*.~","..~~q*E~.",".p~.~....","...~q.@..","~.*~~.q.~","~~~.~.~~~","~.~~..~.."],"par":28,"sol":"URUULLDDLLDDLULUULURRDRDRRUR"},
+  {"world":9,"n":9,"name":"Gale warning","map":["....~..q~","~.~.p~~~P",".~~~.m~~@",".~E~q..~~","..~.~~pp~","..~.q.~~.",".......p."],"par":29,"sol":"DDDDLLUUDDRUUURULLULLRULLDDDL"},
+  {"world":9,"n":10,"name":"Storm front","map":[".....#.p.","..~.p..m.","..~~..~~.","~~E~..~~.","..~~~.pp~","..~.q@~~.",".......p."],"par":29,"sol":"DRUULDDRRURULULLDDDRUURULLLLL"},
+  {"world":10,"n":1,"name":"Dusk","map":["%q~%~p~E",".~...ph~","~~~~~.q~","@~~~q*~p",".P.~.~q~","p~~q.~~.","h*.ph..~"],"par":30,"sol":"RUURRDDDLDDLRRRRURRUULLULUURRR"},
+  {"world":10,"n":2,"name":"Long evening","map":[".~~%.~@.%",".~..~q*..","..P..~~.~",".~.~%qE~~","*p.~.~q~*","~~~P.%p..",".......~~"],"par":29,"sol":"DULLDDLDDLDLLURRRRRDRRURDLUUL"},
+  {"world":10,"n":3,"name":"Fading light","map":["..~..p..","...@~q~p",".~p~~q~.","..~q~~..","...~m~.~","...~~~p.","~.~~Eh.."],"par":30,"sol":"DRDRRUUURDDDDDDLUULURURDDDLDLL"},
+  {"world":10,"n":4,"name":"Red sky","map":["~~..~~~.","~E~.~~..","mm~~...~","~qh.%.%.","~~p.~~~m","~~~@~p.%","....~%p."],"par":30,"sol":"DLLLUURRURDRRRDLDLLUURULRULLUL"},
+  {"world":10,"n":5,"name":"Nightwatch","map":["~.....~..","..~%*.~.p",".~mmE~*~.","~.....m..","~pp~%~...","~~~~*~.~@","~*p...~~~"],"par":31,"sol":"UUUULULDDLULULLDLLDRDDDDRRURUUU"},
+  {"world":10,"n":6,"name":"Dark water","map":["@~~~~..~~","~.~q~~~.~",".~.~q~m.E","~qp~.~~~~",".~.....~.",".pm~%~~~.","....~~~m."],"par":32,"sol":"DRDRDULLDDRRRRDLDRRRULUUUUURDRDR"},
+  {"world":10,"n":7,"name":"Last bell","map":["~~~..%E~*","..q..~~..",".~.~p~~.*","~~..~~~..","~~~P.~~..","~q%~%P..~","~*@.%~.p."],"par":32,"sol":"LRRURURUURRURUDDDDLDLDLLUURUUUUR"},
+  {"world":10,"n":8,"name":"Lamp lit","map":["~...~~P.","..~.p*~*","~.~.E.~~",".~~...~*",".*.%~@p.","q..~~.q.","~....~.~"],"par":31,"sol":"UUURDDRDLLLDDLULULRRUUURRRRLDLL"},
+  {"world":10,"n":9,"name":"Farewell shore","map":["*~m...~..","..~.~p%..","~~~.~.~p~",".~.~p~~p~","~.~~.mEh.","~mp@.~m~*","~m~..~~m."],"par":32,"sol":"DLUUUUULLURDDDRUURURRDRDRDDRDULL"},
+  {"world":10,"n":10,"name":"Shadow causeway","map":["~q~~~.Ep~",".p..~~~*.","*~~~q~%p~",".~.~q@...",".P~~.qP..","~...~~..p",".~~.%...~"],"par":32,"sol":"URURDDLUULLLLLDLRDRDRDRRRRUULUUU"}
+];
+
+</script>
+<script>
+// Shadow Causeway page: drawing, input, stars, sound, hints, progress. Rules live in engine.js.
+{
+const $ = id => document.getElementById(id), cv = $('cv');
+let c = cv.getContext('2d');
+const NAME = { U: 'up', D: 'down', L: 'left', R: 'right' }, SAVE = 'shadow-causeway-v1';
+let save = { done: {}, cur: 0, sound: true };
+try { save = Object.assign(save, JSON.parse(localStorage.getItem(SAVE) || '{}')); } catch (e) {}
+const keep = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) {} };
+let li = 0, lv, st, hist = [], T = 64, anim = null, face = 1, endT = 0;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const id = l => l.world + '-' + l.n;
+
+let ac = null;
+function tone(f, d, type = 'sine', v = .06, to = 0, wait = 0) {
+  if (!save.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + wait; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+const sfx = {
+  step: () => tone(420, .06, 'triangle', .04), turn: () => { tone(420, .06, 'triangle', .04); tone(240, .16, 'sine', .05, 360); }, no: () => tone(130, .09, 'triangle', .06),
+  push: () => tone(170, .1, 'square', .025, 120), splash: () => { tone(500, .28, 'sine', .06, 90); tone(900, .1, 'sine', .03, 300, .05); }, shell: () => { tone(880, .09); tone(1320, .14, 'sine', .05, 0, .07); },
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', .06, 0, i * .09)),
+};
+
+function load(i) {
+  li = i; lv = LEVELS[i]; save.cur = i; keep(); clearTimeout(endT);
+  st = parse(lv); hist = []; anim = null; face = 1;
+  $('lvl').textContent = 'World ' + lv.world + ', level ' + lv.n + ': ' + lv.name;
+  $('tip').textContent = TIPS[id(lv)] || WORLDS[lv.world - 1].blurb;
+  $('over').classList.remove('on'); say(''); size(); legend(); ui(); menu();
+}
+function size() {
+  const w = cv.parentElement.clientWidth, dpr = Math.min(devicePixelRatio || 1, 2);
+  T = Math.floor(Math.min(w / (st.w + .6), Math.max(300, innerHeight * .62) / (st.h + .6), 84));
+  const W = T * (st.w + .6), H = T * (st.h + .6);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+const say = t => { $('toast').textContent = t; };
+const count = (s, ch) => s.g.split(ch).length - 1;
+
+// Say why a step is not possible.
+function why(d) {
+  const x = st.x + DIRS[d][0], y = st.y + DIRS[d][1]; if (x < 0 || y < 0 || x >= st.w || y >= st.h) return 'That is the edge of the bay.';
+  const t = st.g[y * st.w + x];
+  if (t === '~') return 'If you walk ' + NAME[d] + ', no shadow falls there.';
+  if (t === 'h') return 'Too hot. If you walk ' + NAME[d] + ', no shadow falls there.';
+  if (t === 'p') return 'The post is stuck, or there would be nothing to stand on.';
+  if (t === 'E') return 'Collect every shell first.';
+  return 'That is in the way.';
+}
+function go(d) {
+  if (st.won) return;
+  const n = step(st, d); if (!n) { say(why(d)); sfx.no(); return; }
+  hist.push(st); if (d === 'L') face = -1; if (d === 'R') face = 1;
+  anim = { from: st, t0: performance.now(), ms: calm.matches ? 1 : 190 };
+  const o = st; st = n; say('');
+  if (count(n, 'p') < count(o, 'p')) sfx.splash(); else if (count(n, '*') < count(o, '*')) sfx.shell(); else if (o.g[n.y * n.w + n.x] === 'p') sfx.push(); else if (n.d !== o.d) sfx.turn(); else sfx.step();
+  ui(); if (st.won) endT = setTimeout(win, anim.ms + 150);
+}
+const starsFor = n => n <= lv.par ? 3 : n <= Math.ceil(lv.par * 1.35) ? 2 : 1;
+function win() {
+  const n = hist.length, s = starsFor(n), k = id(lv), last = li === LEVELS.length - 1; sfx.win();
+  if (s > (save.done[k] || 0)) save.done[k] = s; keep(); menu();
+  $('oT').textContent = '★'.repeat(s) + '☆'.repeat(3 - s);
+  $('oP').textContent = (lv.n === 10 ? 'World ' + lv.world + ' complete! ' : '') + n + ' moves. ' + (s < 3 ? 'Three stars at ' + lv.par + '.' : 'It can’t be done in fewer.') + (last ? ' You have crossed every bay. Thank you for playing!' : '');
+  const B = $('oB'); B.innerHTML = '';
+  const r = document.createElement('button'); r.textContent = 'Play again'; r.onclick = () => load(li); B.append(r);
+  if (!last) { const b = document.createElement('button'); b.className = 'go'; b.textContent = 'Next level'; b.onclick = () => load(li + 1); B.append(b); b.focus({ preventScroll: true }); }
+  $('over').classList.add('on');
+}
+function undo() { if (!hist.length) return; clearTimeout(endT); st = hist.pop(); anim = null; $('over').classList.remove('on'); say(''); ui(); }
+
+// Hints: follow the stored solution while the player is on it, otherwise search from where they are.
+function hint() {
+  if (st.won) return; let d = null, s = parse(lv);
+  for (const a of lv.sol) { if (key(s) === key(st)) { d = a; break; } s = step(s, a); }
+  if (!d) {
+    const seen = new Set([key(st)]); let fr = [[st, null]];
+    while (fr.length && !d && seen.size < 200000) { const nx = []; for (const [q, f] of fr) { for (const a of actions(q)) { const t = step(q, a); if (!t) continue; const k = key(t); if (seen.has(k)) continue; seen.add(k); if (t.won) { d = f || a; break; } nx.push([t, f || a]); } if (d) break; } fr = nx; }
+    if (!d) { say(fr.length ? 'Too tangled for a hint from here. Undo a few moves and try again.' : 'You can’t reach the flag from here. Undo or restart.'); return; }
+  }
+  say('Hint: go ' + NAME[d] + '.'); $('b' + d).classList.add('hint');
+}
+function ui() {
+  $('moves').textContent = 'Moves ' + hist.length + ', three stars at ' + lv.par;
+  for (const d of 'UDLR') $('b' + d).className = '';
+  $('undo').disabled = !hist.length;
+}
+function menu() {
+  let solved = 0, stars = 0; const box = $('worlds'); box.innerHTML = '';
+  WORLDS.forEach((W, i) => {
+    const ls = LEVELS.filter(l => l.world === i + 1), got = ls.reduce((a, l) => a + (save.done[id(l)] || 0), 0), d = document.createElement('details');
+    if (!ls.length) return; solved += ls.filter(l => save.done[id(l)]).length; stars += got; d.open = i + 1 === lv.world;
+    const s = document.createElement('summary'), n = document.createElement('span'), m = document.createElement('span'); n.textContent = (i + 1) + '. ' + W.name; m.textContent = got + '/30 ★'; s.append(n, m);
+    const g = document.createElement('div'); g.className = 'levels';
+    for (const l of ls) { const b = document.createElement('button'), v = save.done[id(l)] || 0, z = document.createElement('small'); b.textContent = l.n; z.textContent = '★'.repeat(v) + '☆'.repeat(3 - v); b.append(z); b.className = (v ? 'done ' : '') + (l === lv ? 'cur' : ''); b.dataset.id = id(l); b.setAttribute('aria-label', 'World ' + l.world + ' level ' + l.n + ', ' + l.name + ', ' + v + ' stars'); b.onclick = () => load(LEVELS.indexOf(l)); g.append(b); }
+    d.append(s, g); box.append(d);
+  });
+  $('total').textContent = solved + ' of ' + LEVELS.length + ' levels, ' + stars + ' of ' + LEVELS.length * 3 + ' stars';
+}
+
+// ---------- drawing ----------
+const rr = (x, y, w, h, r, f) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+const dot = (x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+const line = (pts, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); };
+function gull(x, y, s, t) {
+  const p = s / 64, b = calm.matches ? 0 : Math.sin(t / 240) * 1.4 * p;
+  c.save(); c.translate(x + s / 2, y + s / 2);
+  c.fillStyle = '#14395133'; c.beginPath(); c.ellipse(0, 25 * p, 18 * p, 5 * p, 0, 0, 7); c.fill();
+  c.scale(face, 1); c.translate(0, b - 3 * p);
+  line([[-6 * p, 16 * p], [-6 * p, 27 * p]], '#e8772e', 3.5 * p); line([[6 * p, 16 * p], [6 * p, 27 * p]], '#e8772e', 3.5 * p);
+  c.lineWidth = 3 * p; c.strokeStyle = '#143951';
+  c.beginPath(); c.ellipse(0, 6 * p, 20 * p, 14 * p, 0, 0, 7); c.stroke(); c.beginPath(); c.arc(11 * p, -11 * p, 11 * p, 0, 7); c.stroke();
+  c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, 6 * p, 20 * p, 14 * p, 0, 0, 7); c.fill(); dot(11 * p, -11 * p, 11 * p, '#fff');
+  c.fillStyle = '#9fb1bd'; c.beginPath(); c.ellipse(-6 * p, 5 * p, 13 * p, 7 * p, -.25, 0, 7); c.fill();
+  c.fillStyle = '#f2a51f'; c.beginPath(); c.moveTo(20 * p, -13 * p); c.lineTo(32 * p, -8 * p); c.lineTo(20 * p, -5 * p); c.fill();
+  dot(14 * p, -13 * p, 2.6 * p, '#143951'); c.restore();
+}
+function flag(x, y, s, t) {
+  const p = s / 64, w = calm.matches ? 0 : Math.sin(t / 260) * 3 * p;
+  dot(x + 32 * p, y + 50 * p, 9 * p, '#14395133'); line([[x + 26 * p, y + 50 * p], [x + 26 * p, y + 10 * p]], '#143951', 4 * p);
+  c.fillStyle = '#d2431f'; c.beginPath(); c.moveTo(x + 28 * p, y + 10 * p); c.lineTo(x + 53 * p + w, y + 19 * p); c.lineTo(x + 28 * p, y + 29 * p); c.fill();
+}
+function sea(x, y, s, t, i) {
+  const p = s / 64, o = calm.matches ? 0 : Math.sin(t / 900 + i) * 4 * p;
+  c.strokeStyle = '#ffffff70'; c.lineWidth = 2.5 * p; c.lineCap = 'round'; c.beginPath();
+  if (i % 3 !== 1) { c.moveTo(x + 14 * p + o, y + 26 * p); c.quadraticCurveTo(x + 21 * p + o, y + 20 * p, x + 28 * p + o, y + 26 * p); }
+  if (i % 2) { c.moveTo(x + 34 * p - o, y + 46 * p); c.quadraticCurveTo(x + 41 * p - o, y + 40 * p, x + 48 * p - o, y + 46 * p); } c.stroke();
+}
+function rock(x, y, s, a, b) {
+  const p = s / 64; c.fillStyle = a; c.beginPath(); c.moveTo(x + 6 * p, y + 56 * p); c.lineTo(x + 12 * p, y + 24 * p); c.lineTo(x + 30 * p, y + 9 * p); c.lineTo(x + 50 * p, y + 20 * p); c.lineTo(x + 58 * p, y + 56 * p); c.closePath(); c.fill();
+  c.fillStyle = b; c.beginPath(); c.moveTo(x + 12 * p, y + 24 * p); c.lineTo(x + 30 * p, y + 9 * p); c.lineTo(x + 50 * p, y + 20 * p); c.lineTo(x + 30 * p, y + 30 * p); c.fill();
+}
+
+function light(x, y, s, stripe, mark) {
+  const p = s / 64; c.fillStyle = '#fff'; c.strokeStyle = '#143951'; c.lineWidth = 3 * p; c.beginPath(); c.moveTo(x + 17 * p, y + 54 * p); c.lineTo(x + 23 * p, y + 14 * p); c.lineTo(x + 41 * p, y + 14 * p); c.lineTo(x + 47 * p, y + 54 * p); c.closePath(); c.stroke(); c.fill();
+  c.fillStyle = stripe; c.fillRect(x + 21 * p, y + 23 * p, 22 * p, 9 * p); c.fillRect(x + 19 * p, y + 41 * p, 26 * p, 9 * p); rr(x + 22 * p, y + 1 * p, 20 * p, 14 * p, 4 * p, '#143951'); dot(x + 32 * p, y + 8 * p, 4.5 * p, '#ffd34d');
+  // Arrow badge: which way this lighthouse's shadow falls right now.
+  if (mark) { dot(x + 49 * p, y + 14 * p, 11 * p, stripe); const v = DIRS[mark], X = x + 49 * p, Y = y + 14 * p, a = 6 * p; line([[X - v[0] * a, Y - v[1] * a], [X + v[0] * a, Y + v[1] * a]], '#fff', 3 * p); line([[X + v[1] * 4 * p + v[0] * 2 * p, Y + v[0] * 4 * p + v[1] * 2 * p], [X + v[0] * a, Y + v[1] * a], [X - v[1] * 4 * p + v[0] * 2 * p, Y - v[0] * 4 * p + v[1] * 2 * p]], '#fff', 3 * p); }
+}
+function post(x, y, s) { const p = s / 64; rr(x + 19 * p, y + 14 * p, 26 * p, 40 * p, 8 * p, '#6b3f1d'); rr(x + 19 * p, y + 10 * p, 26 * p, 16 * p, 8 * p, '#c98a4d'); rr(x + 19 * p, y + 34 * p, 26 * p, 6 * p, 2 * p, '#f7f7f7'); }
+function shell(x, y, s) { const p = s / 64, X = x + 32 * p, Y = y + 46 * p; c.fillStyle = '#e8638c'; c.beginPath(); c.moveTo(X, Y); for (let a = 0; a <= 8; a++) { const t = Math.PI * (1.08 + a * .105); c.lineTo(X + Math.cos(t) * 22 * p, Y + Math.sin(t) * 26 * p); } c.closePath(); c.fill(); for (const a of [1.2, 1.35, 1.5, 1.65, 1.8]) line([[X, Y - 3 * p], [X + Math.cos(Math.PI * a) * 17 * p, Y + Math.sin(Math.PI * a) * 20 * p]], '#ffd3e0', 2.5 * p); rr(X - 7 * p, Y - 3 * p, 14 * p, 7 * p, 3 * p, '#b83763'); }
+function ground(x, y, s, ch, r) {
+  const p = s / 64;
+  if (ch === 'h') { rr(x - 1, y + 5 * p, s + 2, s + 2, r, '#a8390f'); rr(x - 1, y - 1, s + 2, s + 2, r, '#f0824a'); for (const q of [18, 33, 48]) { c.strokeStyle = '#ffd0a8'; c.lineWidth = 3 * p; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + q * p, y + 46 * p); c.bezierCurveTo(x + (q - 8) * p, y + 38 * p, x + (q + 8) * p, y + 28 * p, x + q * p, y + 18 * p); c.stroke(); } return; }
+  rr(x - 1, y + 5 * p, s + 2, s + 2, r, ch === '%' ? '#9a7434' : '#c99a4a'); rr(x - 1, y - 1, s + 2, s + 2, r, ch === '%' ? '#e6c98a' : '#f8dfa4');
+  if (ch === '%') { line([[x + 10 * p, y + 14 * p], [x + 26 * p, y + 26 * p], [x + 20 * p, y + 42 * p], [x + 34 * p, y + 56 * p]], '#8a6428', 3 * p); line([[x + 26 * p, y + 26 * p], [x + 44 * p, y + 20 * p], [x + 56 * p, y + 34 * p]], '#8a6428', 3 * p); }
+}
+function thing(ch, x, y, s, t, shut, d = 'R') {
+  if (ch === '#') rock(x, y, s, '#8d7f78', '#b5a79d'); if (ch === 'P') light(x, y, s, '#d2431f'); if (ch === 'm') light(x, y, s, '#2359b8', castDir('m', d)); if (ch === 'q') light(x, y, s, '#1f7a4a', castDir('q', d));
+  if (ch === 'p') post(x, y, s); if (ch === '*') shell(x, y, s);
+  if (ch === 'E') { if (shut) { const p = s / 64; dot(x + 32 * p, y + 50 * p, 9 * p, '#14395133'); line([[x + 26 * p, y + 50 * p], [x + 26 * p, y + 10 * p]], '#143951', 4 * p); rr(x + 28 * p, y + 38 * p, 16 * p, 9 * p, 3 * p, '#8f9da6'); } else flag(x, y, s, t); }
+}
+function draw(t, k) {
+  const g = st.g, prev = anim && anim.from, W = st.w, H = st.h, xy = i => [i % W * T, (i / W | 0) * T];
+  rr(0, 0, T * (W + .6), T * (H + .6), 0, '#3f9fb5'); c.save(); c.translate(T * .3, T * .3);
+  const hot = st.hot.split(','), land = i => g[i] !== '~', dry = (x, y) => x >= 0 && y >= 0 && x < W && y < H && land(y * W + x);
+  const edge = i => { const x = i % W, y = i / W | 0; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => dry(x + a, y) || dry(x, y + b) ? 0 : T * .16); };
+  for (let i = 0; i < g.length; i++) { const [x, y] = xy(i); if (!land(i)) { if (prev && prev.g[i] === '%') { c.globalAlpha = 1 - k; ground(x, y + 6 * k, T, '%', T * .16); c.globalAlpha = 1; } sea(x, y, T, t, i); } }
+  for (let i = 0; i < g.length; i++) if (land(i)) { const [x, y] = xy(i); ground(x, y, T, hot.includes(String(i)) ? 'h' : g[i], edge(i)); }
+  // Shadows swing out from the foot of each caster.
+  const cast = (s, a, len) => { for (let i = 0; i < s.g.length; i++) { if (!REACH[s.g[i]]) continue; const n = ray(s, s.g, i, s.d).length * len; if (!n) continue;
+    const [dx, dy] = DIRS[castDir(s.g[i], s.d)], h = T * .36, cx = (i % W + .5) * T, cy = ((i / W | 0) + .5) * T, L = (n + .46) * T; c.globalAlpha = a;
+    rr(Math.min(cx, cx + dx * L) - (dy ? h : 0), Math.min(cy, cy + dy * L) - (dx ? h : 0), dx ? L : 2 * h, dy ? L : 2 * h, T * .12, '#24425f'); c.globalAlpha = 1; } };
+  if (prev && (prev.d !== st.d || prev.g !== st.g)) { cast(prev, .8 * (1 - k), 1); cast(st, .8, k); } else cast(st, .8, 1);
+  const shut = g.includes('*');
+  for (let i = 0; i < g.length; i++) { let [x, y] = xy(i); if (g[i] === 'p' && prev && prev.g[i] !== 'p') { x -= DIRS[st.d][0] * T * (1 - k); y -= DIRS[st.d][1] * T * (1 - k); } thing(g[i], x, y, T, t, shut, st.d); }
+  c.restore();
+}
+function frame(t) {
+  const q = anim ? Math.max(0, Math.min(1, (t - anim.t0) / anim.ms)) : 1, k = 1 - (1 - q) ** 2; draw(t, k);
+  let x = st.x, y = st.y; if (anim) { x = anim.from.x + (st.x - anim.from.x) * k; y = anim.from.y + (st.y - anim.from.y) * k; if (q >= 1) anim = null; }
+  gull((x + .3) * T, (y + .3) * T, T, t); requestAnimationFrame(frame);
+}
+// Key under the board: only the things this level uses.
+function legend() {
+  const K = { P: 'Lighthouse, shadow 3 long', p: 'Post, shadow 2 long, push it', '#': 'Rock, stops shadows', '*': 'Shell, collect them all', m: 'Contrary, shadow falls behind', '%': 'Crumbles once you leave', h: 'Hot, walk on it in shade', q: 'Crooked, shadow falls to your right' }, box = $('key'); box.innerHTML = '';
+  for (const ch in K) if (lv.map.join('').includes(ch)) { const s = document.createElement('span'), v = document.createElement('canvas'), old = c; v.width = v.height = 88; v.style.width = v.style.height = '44px'; c = v.getContext('2d'); c.scale(2, 2); rr(0, 0, 44, 44, 0, '#f8dfa4'); if ('h%'.includes(ch)) ground(0, 0, 44, ch, 0); thing(ch, 0, 0, 44, 0); c = old; s.append(v, document.createTextNode(K[ch])); box.append(s); }
+}
+
+const KEYS = { ArrowLeft: 'L', a: 'L', ArrowRight: 'R', d: 'R', ArrowUp: 'U', w: 'U', ArrowDown: 'D', s: 'D' };
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const q = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (KEYS[q]) { e.preventDefault(); go(KEYS[q]); } else if (q === 'z' || q === 'Backspace') { e.preventDefault(); undo(); } else if (q === 'x') load(li); else if (q === 'h') hint();
+});
+let sw = null;
+cv.addEventListener('pointerdown', e => { sw = [e.clientX, e.clientY]; });
+addEventListener('pointerup', e => { if (!sw) return; const x = e.clientX - sw[0], y = e.clientY - sw[1]; sw = null; if (Math.hypot(x, y) > 24) go(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'R' : 'L') : (y > 0 ? 'D' : 'U')); });
+addEventListener('pointercancel', () => { sw = null; });
+for (const d of 'UDLR') $('b' + d).onclick = () => go(d);
+$('undo').onclick = undo; $('again').onclick = () => load(li); $('hint').onclick = hint;
+const snd = () => { $('snd').textContent = save.sound ? 'Sound on' : 'Sound off'; }; $('snd').onclick = () => { save.sound = !save.sound; keep(); snd(); }; snd();
+addEventListener('resize', size);
+load(Math.min(save.cur | 0, LEVELS.length - 1)); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
